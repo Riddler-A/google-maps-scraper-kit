@@ -8,13 +8,13 @@ services:
     # Pinned to a known-good release for reproducibility (bump deliberately).
     # The published image is linux/amd64. On Apple Silicon (M1/M2/M3) it runs under
     # emulation; if it won't start, UNCOMMENT the 'platform' line below.
-    image: gosom/google-maps-scraper:v1.15.0
+    image: gosom/google-maps-scraper:v1.18.0
     # platform: linux/amd64
     container_name: gmaps-scraper
     restart: unless-stopped
     command: ["-web", "-data-folder", "/gmapsdata"]
     ports:
-      - "127.0.0.1:8080:8080"   # localhost only — see warning above
+      - "127.0.0.1:8090:8080"   # localhost only — see warning above (8090: 8080 was taken by another local service)
     volumes:
       - gmaps_data:/gmapsdata    # job results persist here
       - gmaps_cache:/opt         # Playwright browser cache (faster restarts)
