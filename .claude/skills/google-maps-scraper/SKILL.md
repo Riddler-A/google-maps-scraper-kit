@@ -8,13 +8,13 @@ description: Scrape Google Maps business listings (name, address, phone, website
 Drive the local Google Maps scraper API to turn a business-type + location into clean, structured rows.
 
 ## Mental model
-The scraper runs as a local Docker container exposing a REST API at `http://localhost:8080` (no auth —
+The scraper runs as a local Docker container exposing a REST API at `http://localhost:8090` (no auth —
 localhost only). A "scrape" is an **async job**: you create it, poll until it's done, then download a CSV.
 One job can run many keywords. Each result has up to **34 fields**.
 
 ## Step 0 — Make sure it's running
 ```bash
-curl -s http://localhost:8080/api/v1/jobs >/dev/null 2>&1 && echo UP || echo DOWN
+curl -s http://localhost:8090/api/v1/jobs >/dev/null 2>&1 && echo UP || echo DOWN
 ```
 If `DOWN`: `docker compose up -d` (from the kit root), wait ~10s, retry. If Docker isn't installed, point
 the user to `SETUP.md`.
@@ -32,9 +32,9 @@ the user to `SETUP.md`.
   business website to find them (a bit slower). Only set `false` for a deliberately fast, no-email run.
 
 ```bash
-curl -s -X POST http://localhost:8080/api/v1/jobs \
+curl -s -X POST http://localhost:8090/api/v1/jobs \
   -H "Content-Type: application/json" \
-  -d '{"name":"job","keywords":["coffee shops in Austin TX"],"lang":"en","zoom":15,
+  -d '{"name":"job","keywords":["coffee shops in Austin TX"],"lang":"es","zoom":15,
        "lat":"30.2672","lon":"-97.7431","fast_mode":false,"radius":10000,
        "depth":5,"email":true,"max_time":300}'
 # → {"id":"<uuid>"}   (HTTP 201; note: lowercase "id")
@@ -56,7 +56,7 @@ Background poll snippet (parses the value safely — match up to the closing quo
 ```bash
 ID="<uuid>"
 for i in $(seq 1 40); do
-  S=$(curl -s "http://localhost:8080/api/v1/jobs/$ID" | grep -oE '"Status":"[^"]*"' | head -1 | cut -d'"' -f4)
+  S=$(curl -s "http://localhost:8090/api/v1/jobs/$ID" | grep -oE '"Status":"[^"]*"' | head -1 | cut -d'"' -f4)
   echo "status=$S"
   [ "$S" = ok ] && { echo DONE; break; }
   [ "$S" = failed ] && { echo FAILED; break; }
@@ -66,7 +66,7 @@ done
 
 ## Step 3 — Download + parse  (`GET /api/v1/jobs/{id}/download`)
 ```bash
-curl -s "http://localhost:8080/api/v1/jobs/$ID/download" -o results.csv
+curl -s "http://localhost:8090/api/v1/jobs/$ID/download" -o results.csv
 ```
 CSV columns (34): `input_id, link, title, category, address, open_hours, popular_times, website, phone,
 plus_code, review_count, review_rating, reviews_per_rating, latitude, longitude, cid, status,
@@ -115,7 +115,7 @@ Do the manual curl flow only for custom job bodies (e.g. setting `proxies`).
 
 ## Other endpoints
 - `GET /api/v1/jobs` — list jobs. `DELETE /api/v1/jobs/{id}` — delete a job + free disk.
-- Browser UI + OpenAPI docs: `http://localhost:8080` and `http://localhost:8080/api/docs`.
+- Browser UI + OpenAPI docs: `http://localhost:8090` and `http://localhost:8090/api/docs`.
 
 ## Best practices (from the upstream docs)
 - **Depth:** higher `depth` = more results but slower and more block-prone. Start low (5), raise as needed.

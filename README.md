@@ -24,7 +24,7 @@ ready-to-run scripts, and a **Claude skill** so Claude knows exactly how to use 
 
 ## What you get
 
-- 🐳 **One-command local setup** — `docker compose up -d` runs the scraper at `http://localhost:8080`.
+- 🐳 **One-command local setup** — `docker compose up -d` runs the scraper at `http://localhost:8090`.
 - 🤖 **A Claude skill** — open this folder in Claude Code and just say *"scrape coffee shops in Austin"*. Claude does create → poll → download → clean results, following best practices automatically.
 - 🛠️ **Standalone scripts** — `scripts/scrape.sh` (bash) and `scripts/scrape.py` (Python, no dependencies) if you'd rather not use Claude.
 - 🔒 **Safe by default** — the scraper binds to `127.0.0.1` only, secrets are git-ignored, and the skill enforces rate-limit / legal / data-handling guardrails.
@@ -50,7 +50,7 @@ Tested head-to-head: a chat AI fetching `maps.google.com` directly hits a **cons
 docker compose up -d
 
 # 2. Check it's alive — should print a JSON list (probably empty [])
-curl http://localhost:8080/api/v1/jobs
+curl http://localhost:8090/api/v1/jobs
 
 # 3a. Scrape with the script…
 ./scripts/scrape.sh "coffee shops in Austin TX" 30.2672 -97.7431 5
@@ -127,7 +127,7 @@ google-maps-scraper-kit/
 ├── CLAUDE.md            ← auto-loaded instructions for Claude Code
 ├── CREDITS.md           ← attribution to the upstream author (gosom)
 ├── LICENSE              ← MIT (this kit)
-├── docker-compose.yml   ← runs the scraper locally on :8080
+├── docker-compose.yml   ← runs the scraper locally on :8090
 ├── .env.example         ← config template
 ├── .gitignore
 ├── scripts/

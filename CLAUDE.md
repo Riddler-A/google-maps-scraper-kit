@@ -5,7 +5,7 @@ and you drive it for the user.
 
 ## What this project is
 A Docker-based local deployment of the open-source `gosom/google-maps-scraper`, exposed as a REST API
-at **`http://localhost:8080`**, plus a skill that teaches you to use it. It scrapes **Google Maps
+at **`http://localhost:8090`**, plus a skill that teaches you to use it. It scrapes **Google Maps
 business listings only** (not social media).
 
 ## When the user asks to scrape businesses / get a list of places / lead-gen data
@@ -25,7 +25,7 @@ and suggest proxies. Do NOT gate or demand confirmation for a normal big scrape.
 abusive use (surveilling individuals, spam). Full guidance is in the skill.
 
 ## Hard facts you must not get wrong
-- API base: `http://localhost:8080` — **no auth** (it's localhost-only). Never expose it publicly.
+- API base: `http://localhost:8090` — **no auth** (it's localhost-only). Never expose it publicly.
 - Create a job: `POST /api/v1/jobs`. **Required** body fields or it 422s:
   `max_time` (in **seconds**, e.g. `300`), `lat` & `lon` (as **strings**), plus `keywords` (array).
 - The create response returns `{"id":"<uuid>"}` (lowercase `id`). Status checks use `GET /api/v1/jobs/{id}` whose field is `"Status"` and becomes `"ok"` when done.
@@ -35,7 +35,7 @@ abusive use (surveilling individuals, spam). Full guidance is in the skill.
 - Scraped emails/phones are **personal data**; don't dump huge CSVs into chat — summarize + save to disk.
 
 ## Setup
-If the container isn't running: `docker compose up -d`, then verify `curl http://localhost:8080/api/v1/jobs`.
+If the container isn't running: `docker compose up -d`, then verify `curl http://localhost:8090/api/v1/jobs`.
 Full setup is in `SETUP.md`.
 
 ## Attribution

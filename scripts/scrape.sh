@@ -4,11 +4,11 @@
 # Example: ./scripts/scrape.sh "coffee shops in Austin TX" 30.2672 -97.7431 5
 set -euo pipefail
 
-BASE="${SCRAPER_BASE_URL:-http://localhost:8080}"
+BASE="${SCRAPER_BASE_URL:-http://localhost:8090}"
 KEY="${SCRAPER_API_KEY:-}"
 AUTH=(); [ -n "$KEY" ] && AUTH=(-H "X-API-Key: $KEY")
 
-KEYWORD="${1:-}"; LAT="${2:-}"; LON="${3:-}"; DEPTH="${4:-5}"
+KEYWORD="${1:-}"; LAT="${2:-}"; LON="${3:-}"; DEPTH="${4:-5}"; LANG_CODE="${SCRAPER_LANG:-es}"
 if [ -z "$KEYWORD" ] || [ -z "$LAT" ] || [ -z "$LON" ]; then
   echo "Usage: $0 \"<keyword>\" <lat> <lon> [depth]" >&2
   echo "Example: $0 \"coffee shops in Austin TX\" 30.2672 -97.7431 5" >&2
@@ -23,8 +23,8 @@ fi
 
 echo "▶ Creating job: \"$KEYWORD\" @ $LAT,$LON depth=$DEPTH (email extraction ON)"
 # email:true → the scraper visits each business website to pull emails (the key lead field). A bit slower.
-BODY=$(printf '{"name":"scrape-cli","keywords":["%s"],"lang":"en","zoom":15,"lat":"%s","lon":"%s","fast_mode":false,"radius":10000,"depth":%s,"email":true,"max_time":600}' \
-  "$KEYWORD" "$LAT" "$LON" "$DEPTH")
+BODY=$(printf '{"name":"scrape-cli","keywords":["%s"],"lang":"%s","zoom":15,"lat":"%s","lon":"%s","fast_mode":false,"radius":10000,"depth":%s,"email":true,"max_time":600}' \
+  "$KEYWORD" "$LANG_CODE" "$LAT" "$LON" "$DEPTH")
 ID=$(curl -s -X POST "$BASE/api/v1/jobs" "${AUTH[@]}" -H "Content-Type: application/json" -d "$BODY" \
      | grep -oE '[a-f0-9-]{36}' | head -1 || true)
 [ -n "$ID" ] || { echo "✗ Failed to create job (check required fields)." >&2; exit 1; }
@@ -47,13 +47,18 @@ echo "▶ Downloading…"
 curl -s "${AUTH[@]}" "$BASE/api/v1/jobs/$ID/download" -o "$RAW"
 
 # Trim the raw 34-column dump down to money-useful LEAD fields only (drops geo coords, IDs, hours, images…).
-if command -v python3 >/dev/null 2>&1; then
-  python3 - "$RAW" "$OUT" <<'PY'
+# Pick a Python that actually runs (on Windows "python3" is often just a Microsoft Store stub).
+PY=""
+for c in python3 python; do
+  if "$c" -c "" >/dev/null 2>&1; then PY="$c"; break; fi
+done
+if [ -n "$PY" ]; then
+  PYTHONIOENCODING=utf-8 "$PY" - "$RAW" "$OUT" <<'PY'
 import csv, sys
 LEAD = ["title", "phone", "emails", "website", "category", "address", "review_rating", "review_count"]
-with open(sys.argv[1], newline='') as f:
+with open(sys.argv[1], newline='', encoding='utf-8') as f:
     rows = list(csv.DictReader(f))
-with open(sys.argv[2], "w", newline='') as f:
+with open(sys.argv[2], "w", newline='', encoding='utf-8-sig') as f:
     w = csv.DictWriter(f, fieldnames=LEAD); w.writeheader()
     for r in rows:
         w.writerow({k: r.get(k, "") for k in LEAD})
