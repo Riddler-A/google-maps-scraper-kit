@@ -18,12 +18,12 @@ Notes:
 import argparse, csv, io, json, os, re, sys, time, urllib.request, urllib.parse, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
-BASE = os.environ.get("SCRAPER_BASE_URL", "http://localhost:8080")
+BASE = os.environ.get("SCRAPER_BASE_URL", "http://localhost:8090")
 KEY = os.environ.get("SCRAPER_API_KEY", "")
 # Money-useful LEAD fields only — what you actually use to contact/qualify a lead.
 # Everything else (geo coordinates, IDs, hours, images, reviews blobs…) is dropped by default.
 LEAD = ["title", "phone", "emails", "website", "category", "address", "review_rating", "review_count"]
-UA = "google-maps-scraper-kit/1.0 (https://github.com/Mahanaicoach/google-maps-scraper-kit)"
+UA = "google-maps-scraper-kit/1.0 (https://github.com/Riddler-A/google-maps-scraper-kit)"
 
 
 def req(method, path, body=None):
@@ -58,7 +58,7 @@ def collect_keywords(a):
         kws.append(a.keyword)
     kws.extend(a.also or [])
     if a.keywords_file:
-        with open(a.keywords_file) as f:
+        with open(a.keywords_file, encoding="utf-8-sig") as f:
             kws.extend(line.strip() for line in f if line.strip() and not line.startswith("#"))
     # de-dupe, keep order
     seen, out = set(), []
@@ -123,6 +123,12 @@ def enrich_socials(results, workers=8):
 
 
 def main():
+    # Windows consoles default to cp1252 and crash on the ✓/▶/ℹ symbols below — force UTF-8.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     ap = argparse.ArgumentParser(description="Scrape Google Maps business listings.")
     ap.add_argument("keyword", nargs="?", help='e.g. "coffee shops in Austin TX"')
     ap.add_argument("lat", nargs="?", help="latitude (optional if --city given)")
@@ -136,6 +142,7 @@ def main():
     ap.add_argument("--email", dest="email", action="store_true", default=True, help=argparse.SUPPRESS)
     ap.add_argument("--no-email", dest="email", action="store_false",
                     help="skip email extraction for a faster run (emails are on by default)")
+    ap.add_argument("--lang", default="es", help="Google Maps language code (default: es)")
     ap.add_argument("--max-time", type=int, default=600, help="job time limit in SECONDS")
     ap.add_argument("--out", default=None, help="output file path (default: results-<id>.csv). "
                     "The extension picks the format: .csv (default) or .json")
@@ -178,7 +185,7 @@ def main():
     except Exception as e:
         sys.exit(f"✗ Scraper not reachable at {BASE} — run 'docker compose up -d' first.\n  ({e})")
 
-    body = {"name": "scrape-py", "keywords": keywords, "lang": "en", "zoom": 15,
+    body = {"name": "scrape-py", "keywords": keywords, "lang": a.lang, "zoom": 15,
             "lat": str(lat), "lon": str(lon), "fast_mode": False, "radius": 10000,
             "depth": a.depth, "email": a.email, "max_time": a.max_time}
     print(f"▶ Creating job: {len(keywords)} keyword(s) @ {lat},{lon} depth={a.depth} email={a.email}")
@@ -231,10 +238,11 @@ def main():
     as_json = a.json or (a.out and a.out.lower().endswith(".json"))
     out = a.out or f"results-{job_id[:8]}.{'json' if as_json else 'csv'}"
     if as_json:
-        with open(out, "w") as f:
+        with open(out, "w", encoding="utf-8") as f:
             json.dump(results, f, indent=2, ensure_ascii=False)
     else:
-        with open(out, "w", newline="") as f:
+        # utf-8-sig (BOM) so Excel shows accents correctly; Google Sheets reads it fine too.
+        with open(out, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.DictWriter(f, fieldnames=fields)
             w.writeheader()
             w.writerows(results)

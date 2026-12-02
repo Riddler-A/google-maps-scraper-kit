@@ -54,12 +54,12 @@ First run pulls the `gosom/google-maps-scraper` image (~once, a few hundred MB).
 
 ```bash
 docker ps | grep gmaps-scraper          # should show it "Up"
-curl http://localhost:8080/api/v1/jobs  # should print [] (empty list) or existing jobs
+curl http://localhost:8090/api/v1/jobs  # should print [] (empty list) or existing jobs
 ```
 
 You can also open the built-in UI and API docs in a browser:
-- Web UI: **http://localhost:8080**
-- OpenAPI docs: **http://localhost:8080/api/docs**
+- Web UI: **http://localhost:8090**
+- OpenAPI docs: **http://localhost:8090/api/docs**
 
 ✅ If `curl` returns a JSON array, the system is live.
 
@@ -112,7 +112,7 @@ This is the point of the kit. Two parts make it work:
    **skill** Claude loads on demand. It teaches Claude the exact API flow + best practices.
 
 ### How to connect it to Claude
-There's nothing to "connect" — the scraper is a local HTTP API at `http://localhost:8080`, and Claude
+There's nothing to "connect" — the scraper is a local HTTP API at `http://localhost:8090`, and Claude
 calls it with its normal `curl`/Bash ability. Just:
 
 ```bash
@@ -158,7 +158,7 @@ docker compose down -v   # ALSO delete scraped data volumes (full reset)
 
 Delete old jobs to free disk (results accumulate in the data volume):
 ```bash
-curl -X DELETE http://localhost:8080/api/v1/jobs/<job-id>
+curl -X DELETE http://localhost:8090/api/v1/jobs/<job-id>
 ```
 
 ---
@@ -167,7 +167,7 @@ curl -X DELETE http://localhost:8080/api/v1/jobs/<job-id>
 
 | Symptom | Fix |
 |---|---|
-| `curl: connection refused` on :8080 | Container not up. `docker compose up -d`, then `docker ps`. |
+| `curl: connection refused` on :8090 | Container not up. `docker compose up -d`, then `docker ps`. |
 | `422 missing max time` | Job body needs `max_time` (in **seconds**, e.g. `300`). |
 | `422 missing geo coordinates` | Job body needs `lat` and `lon` as **strings**, e.g. `"30.2672"`. |
 | Job stuck `working` forever | Lower `depth`, or the IP is being throttled by Google — wait, or add proxies (see skill). |
